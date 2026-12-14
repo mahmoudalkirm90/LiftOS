@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from django.contrib.auth import get_user_model
-
+from django.db import transaction
 from apps.users.audit import UserAuditAction
 from apps.users.authentication import revoke_access_token
 from apps.users.api.serializers import (
@@ -34,18 +34,22 @@ class LoginView(APIView):
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        
-        # Audit action login
-        user_id = serializer.validated_data["user"]["id"]
-        actor = User.objects.get(pk=user_id)
-        record_audit_event(
-            request=request,
-            actor=actor,
-            action=UserAuditAction.LOGIN,
-            target_model="User",
-            target_id=actor.id,
-        )
+        with transaction.atomic():
+
+            # is valid generate tokens, so shold be included in the entire transaction.
+            #  TODO separate Logic of generating auth tokens out of valudate method. 
+
+            serializer.is_valid(raise_exception=True)
+            # Audit action login
+            user_id = serializer.validated_data["user"]["id"]
+            actor = User.objects.get(pk=user_id)
+            record_audit_event(
+                request=request,
+                actor=actor,
+                action=UserAuditAction.LOGIN,
+                target_model="User",
+                target_id=actor.id,
+            )
         return Response(serializer.validated_data, status=status.HTTP_200_OK)
 
 
@@ -72,15 +76,17 @@ class LogoutView(APIView):
     def post(self, request):
         serializer = LogoutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
-        record_audit_event(
-            request=request,
-            actor=request.user,
-            action=UserAuditAction.LOGOUT,
-            target_model="User",
-            target_id=request.user.id,
-        )
-        revoke_access_token(request.auth)
+
+        with transaction.atomic:
+            serializer.save()
+            record_audit_event(
+                request=request,
+                actor=request.user,
+                action=UserAuditAction.LOGOUT,
+                target_model="User",
+                target_id=request.user.id,
+            )
+            revoke_access_token(request.auth)
         return Response(None, status=status.HTTP_200_OK)
 
 class MeView(APIView):
@@ -99,17 +105,19 @@ class MeView(APIView):
         old_values = snapshot_fields(request.user, tracked)
                 
         serializer.is_valid(raise_exception=True)
-        serializer.save()
 
-        record_audit_event(
-            request=request,
-            actor=request.user,
-            action=UserAuditAction.PROFILE_UPDATED,
-            target_model="User",
-            target_id=request.user.id,
-            old_values=old_values,
-            new_values=snapshot_fields(request.user, tracked),
-        )
+        with transaction.atomic:
+            serializer.save()
+
+            record_audit_event(
+                request=request,
+                actor=request.user,
+                action=UserAuditAction.PROFILE_UPDATED,
+                target_model="User",
+                target_id=request.user.id,
+                old_values=old_values,
+                new_values=snapshot_fields(request.user, tracked),
+            )
         
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -135,13 +143,15 @@ class ChangePasswordView(APIView):
             context={"request": request},
         )
         serializer.is_valid(raise_exception=True)
-        serializer.save()
-        record_audit_event(
-            request=request,
-            actor=request.user,
-            action=UserAuditAction.PASSWORD_CHANGED,
-            target_model="User",
-            target_id=request.user.id,
-        )
+
+        with transaction.atomic: 
+            serializer.save()
+            record_audit_event(
+                request=request,
+                actor=request.user,
+                action=UserAuditAction.PASSWORD_CHANGED,
+                target_model="User",
+                target_id=request.user.id,
+            )
         return Response(None, status=status.HTTP_200_OK)
  
