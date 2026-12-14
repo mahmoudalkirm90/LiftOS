@@ -39,8 +39,12 @@ FRAMEWORK_APPS = [
 ]
 
 THIRD_PARTY_APPS = [
+
     'rest_framework',
     'rest_framework_simplejwt.token_blacklist',
+
+    # API Documentation
+    'drf_spectacular',
 ]
 
 LOCAL_APPS = [
@@ -155,6 +159,9 @@ REST_FRAMEWORK = {
 
     # custom exception handler
     "EXCEPTION_HANDLER": "core.exceptions.custom_exception_handler",
+    
+    # Enable drf-spectacular schema generation
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
 # Django Simple JWT settings
@@ -165,4 +172,24 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": False,                   # If True, issues a new refresh token each time the old one is used
     "BLACKLIST_AFTER_ROTATION": True,                 # Blacklists old refresh tokens after rotation (only takes effect if ROTATE_REFRESH_TOKENS is True and token_blacklist app is installed)
     "AUTH_HEADER_TYPES": ("Bearer",),                 # Accepted prefix(es) in the Authorization header (e.g., "Authorization: Bearer <token>")
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'FitOS API Documentation',
+    'DESCRIPTION': 'OpenAPI 3.0 documentation for OWNER, RECEPTIONIST, TRAINER, TRAINEE APIs.',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+
+    # Allow testing JWT endpoints directly inside Swagger UI using the "Authorize" button
+    'COMPONENT_SPLIT_REQUEST': True,
+    'SECURITY': [{'BearerAuth': []}],
+    'APPEND_COMPONENTS': {
+        'securitySchemes': {
+            'BearerAuth': {
+                'type': 'http',
+                'scheme': 'bearer',
+                'bearerFormat': 'JWT',
+            }
+        }
+    },
 }
