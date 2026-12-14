@@ -3,7 +3,6 @@ from django.db import models
 
 from apps.users.managers import UserManager
 
-from core.audit import AuditLog # Allow djnago mikemigrations core discover model. 
 
 class UserRole(models.TextChoices):
     OWNER = "OWNER", "Gym Owner"
