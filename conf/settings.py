@@ -48,6 +48,7 @@ THIRD_PARTY_APPS = [
 ]
 
 LOCAL_APPS = [
+    'core', 
     'apps.users',
 ]
 
@@ -171,6 +172,7 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
+
 # Django Simple JWT settings
 
 SIMPLE_JWT = {
@@ -181,6 +183,7 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),                 # Accepted prefix(es) in the Authorization header (e.g., "Authorization: Bearer <token>")
 }
 
+# API Documentation
 SPECTACULAR_SETTINGS = {
     'TITLE': 'FitOS API Documentation',
     'DESCRIPTION': 'OpenAPI 3.0 documentation for OWNER, RECEPTIONIST, TRAINER, TRAINEE APIs.',
@@ -200,3 +203,19 @@ SPECTACULAR_SETTINGS = {
         }
     },
 }
+
+# Rate Limitings
+REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    )
+
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = { 
+        "anon": "30/min",
+        "user": "120/min",
+        "auth_login": "10/min",
+        "auth_refresh": "20/min",
+        "auth_logout": "20/min",
+        "auth_profile_update": "15/min",
+        "auth_change_password": "5/hour",
+    }
