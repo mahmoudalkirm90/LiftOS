@@ -28,7 +28,7 @@ class CoreAuditAction:
 
 class AuditLog(models.Model):
     """
-    Project-wide append-only audit ledger.
+    Project-wide append-only audit ledger (BR-13, NFR-02).
     Open action field (domain.event) + metadata JSON allow every future LiftOS app
     (Staff, Plans, Subscriptions, Payments, Attendance) to log without core migrations.
     """
@@ -66,12 +66,42 @@ class AuditLog(models.Model):
             )
         super().save(*args, **kwargs)
 
-    # Prevent delete by override delete method 
     def delete(self, *args, **kwargs):
         raise BusinessRuleError(
             message="AuditLog records cannot be deleted.",
             code="AUDIT_LOG_IMMUTABLE",
         )
+
+
+SENSITIVE_FIELD_KEYWORDS = (
+    "password",
+    "secret",
+    "token",
+    "api_key",
+    "private_key",
+    "authorization",
+    "credential",
+)
+REDACTED_VALUE = "[REDACTED]"
+
+
+def _is_sensitive_key(key: str) -> bool:
+    normalized = str(key).lower()
+    return any(keyword in normalized for keyword in SENSITIVE_FIELD_KEYWORDS)
+
+
+def sanitize_audit_payload(payload):
+    """Recursively redact sensitive keys (passwords, tokens, secrets) before DB persistence."""
+    if payload is None:
+        return None
+    if isinstance(payload, dict):
+        return {
+            key: (REDACTED_VALUE if _is_sensitive_key(key) else sanitize_audit_payload(value))
+            for key, value in payload.items()
+        }
+    if isinstance(payload, (list, tuple)):
+        return [sanitize_audit_payload(item) for item in payload]
+    return payload
 
 
 def get_client_ip(request) -> str | None:
@@ -82,8 +112,12 @@ def get_client_ip(request) -> str | None:
 
 
 def snapshot_fields(instance, fields: tuple[str, ...]) -> dict:
-    """Capture a JSON-safe snapshot of tracked model fields for old/new audit diffs."""
-    return {field: getattr(instance, field, None) for field in fields}
+    """Capture a JSON-safe snapshot of tracked model fields, automatically skipping sensitive fields."""
+    return {
+        field: getattr(instance, field, None)
+        for field in fields
+        if not _is_sensitive_key(field)
+    }
 
 
 def record_audit_event(
@@ -108,8 +142,8 @@ def record_audit_event(
         action=action,
         target_model=target_model,
         target_id=str(target_id) if target_id is not None else None,
-        old_values=old_values,
-        new_values=new_values,
-        metadata=merged_metadata or None,
+        old_values=sanitize_audit_payload(old_values),
+        new_values=sanitize_audit_payload(new_values),
+        metadata=sanitize_audit_payload(merged_metadata) or None,
         ip_address=get_client_ip(request) if request is not None else None,
     )
