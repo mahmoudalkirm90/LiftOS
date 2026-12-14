@@ -1,8 +1,16 @@
 from rest_framework import serializers
-from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.users.exceptions import (
+    AccountDeactivatedError,
+    InvalidCredentialsError,
+    InvalidRefreshTokenError,
+    TokenAlreadyBlacklistedError,
+    InvalidPhoneFormatError,
+    DuplicateEmailError, 
+    DuplicatePhoneError, 
+)
 from apps.users.models import User
 
 
@@ -14,7 +22,7 @@ class UserSummarySerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    """Authenticate any of the 4 RBAC roles via email or phone."""
+    """Authenticate any of the 4 RBAC roles via email or phone (FR-AUTH-01)."""
 
     identifier = serializers.CharField(required=True, trim_whitespace=True)
     password = serializers.CharField(required=True, write_only=True, trim_whitespace=False)
@@ -26,13 +34,13 @@ class LoginSerializer(serializers.Serializer):
         try:
             user = User.objects.get_by_identifier(identifier)
         except User.DoesNotExist:
-            raise AuthenticationFailed("Invalid email/phone or password.")
+            raise InvalidCredentialsError()
 
         if not user.check_password(password):
-            raise AuthenticationFailed("Invalid email/phone or password.")
+            raise InvalidCredentialsError()
 
         if not user.is_active:
-            raise AuthenticationFailed("This account has been deactivated.")
+            raise AccountDeactivatedError()
 
         refresh = RefreshToken.for_user(user)
         refresh["role"] = user.role
@@ -46,6 +54,7 @@ class LoginSerializer(serializers.Serializer):
 
 
 class TokenRefreshSerializer(serializers.Serializer):
+    """Issue a new 30m access token from a valid, non-blacklisted refresh token."""
 
     refresh = serializers.CharField(required=True)
 
@@ -53,7 +62,7 @@ class TokenRefreshSerializer(serializers.Serializer):
         try:
             refresh = RefreshToken(attrs["refresh"])
         except TokenError:
-            raise AuthenticationFailed("Refresh token is invalid or expired.")
+            raise InvalidRefreshTokenError()
 
         return {
             "access": str(refresh.access_token),
@@ -64,23 +73,23 @@ class LogoutSerializer(serializers.Serializer):
     """Invalidate a refresh token via SimpleJWT token blacklist (FR-AUTH-02)."""
 
     refresh = serializers.CharField(required=True)
-    
+
     def validate(self, attrs):
         try:
             self.token = RefreshToken(attrs["refresh"])
         except TokenError:
-            raise serializers.ValidationError({"refresh": "Invalid or expired refresh token."})
+            raise InvalidRefreshTokenError()
         return attrs
 
     def save(self, **kwargs):
         try:
             self.token.blacklist()
         except TokenError:
-            raise serializers.ValidationError({"refresh": "Token is already blacklisted."})
+            raise TokenAlreadyBlacklistedError()
 
 class MeSerializer(serializers.ModelSerializer):
     """
-    Read and update authenticated user profile .
+    Read and update authenticated user profile (FR-AUTH-03).
     Enforces BR-01 unique email/phone while keeping role and is_active immutable.
     """
 
@@ -95,16 +104,16 @@ class MeSerializer(serializers.ModelSerializer):
         if self.instance is not None:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
-            raise serializers.ValidationError("This email address is already in use.")
+            raise DuplicateEmailError()
         return normalized
 
     def validate_phone(self, value: str) -> str:
         normalized = User.objects.normalize_phone(value)
         if len(normalized) < 8:
-            raise serializers.ValidationError("Enter a valid phone number.")
+            raise InvalidPhoneFormatError()
         qs = User.objects.filter(phone=normalized)
         if self.instance is not None:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
-            raise serializers.ValidationError("This phone number is already in use.")
+            raise DuplicatePhoneError()
         return normalized

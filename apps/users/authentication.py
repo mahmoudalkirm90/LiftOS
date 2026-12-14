@@ -1,8 +1,13 @@
 import time
 
 from django.core.cache import cache
-from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.authentication import JWTAuthentication
+
+from apps.users.exceptions import (
+    AccessTokenRevokedError,
+    AccountDeactivatedError,
+    SessionInvalidatedError,
+)
 
 ACCESS_TOKEN_DENYLIST_PREFIX = "liftos:revoked_access_jti:"
 
@@ -36,21 +41,15 @@ class LiftOSJWTAuthentication(JWTAuthentication):
         validated_token = super().get_validated_token(raw_token)
         jti = validated_token.get("jti")
         if jti and cache.get(f"{ACCESS_TOKEN_DENYLIST_PREFIX}{jti}"):
-            raise AuthenticationFailed(
-                "Access token has been revoked.",
-                code="token_revoked",
-            )
+            raise AccessTokenRevokedError()
         return validated_token
 
     def get_user(self, validated_token):
         user = super().get_user(validated_token)
         if not user.is_active:
-            raise AuthenticationFailed("This account has been deactivated.")
+            raise AccountDeactivatedError()
 
         token_version = validated_token.get("token_version")
         if token_version != user.token_version:
-            raise AuthenticationFailed(
-                "Session has been invalidated. Please sign in again.",
-                code="token_version_mismatch",
-            )
+            raise SessionInvalidatedError()
         return user

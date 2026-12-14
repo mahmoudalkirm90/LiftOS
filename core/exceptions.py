@@ -8,7 +8,6 @@ from rest_framework.exceptions import (
     Throttled,
     ValidationError,
 )
-from rest_framework.views import exception_handler
 
 
 class BusinessRuleError(APIException):
@@ -27,6 +26,8 @@ class BusinessRuleError(APIException):
 
 
 def custom_exception_handler(exc, context):
+    from rest_framework.views import exception_handler
+
     response = exception_handler(exc, context)
     if response is None:
         return None  # Let Django handle unexpected 500 errors (or log & wrap in prod)
