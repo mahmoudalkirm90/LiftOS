@@ -108,6 +108,13 @@ class MeSerializer(serializers.ModelSerializer):
         fields = ("id", "full_name", "email", "phone", "role", "is_active", "created_at")
         read_only_fields = ("id", "role", "is_active", "created_at")
 
+        extra_kwargs = {
+            # Disable DRF's auto-generated UniqueValidator so validate_email() and
+            # validate_phone() normalize inputs and raise DuplicateEmailError / DuplicatePhoneError.
+            "email": {"validators": []},
+            "phone": {"validators": []},
+        }
+
     def validate_email(self, value: str) -> str:
         normalized = value.strip().lower()
         qs = User.objects.filter(email__iexact=normalized)

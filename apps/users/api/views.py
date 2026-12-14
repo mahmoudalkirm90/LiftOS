@@ -77,7 +77,7 @@ class LogoutView(APIView):
         serializer = LogoutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        with transaction.atomic:
+        with transaction.atomic():
             serializer.save()
             record_audit_event(
                 request=request,
@@ -106,7 +106,7 @@ class MeView(APIView):
                 
         serializer.is_valid(raise_exception=True)
 
-        with transaction.atomic:
+        with transaction.atomic():
             serializer.save()
 
             record_audit_event(
@@ -144,7 +144,7 @@ class ChangePasswordView(APIView):
         )
         serializer.is_valid(raise_exception=True)
 
-        with transaction.atomic: 
+        with transaction.atomic(): 
             serializer.save()
             record_audit_event(
                 request=request,
