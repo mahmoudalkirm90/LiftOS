@@ -7,6 +7,7 @@ from apps.users.api.serializers import (
     LoginSerializer,
     LogoutSerializer,
     TokenRefreshSerializer,
+    MeSerializer, 
 )
 
 
@@ -47,3 +48,20 @@ class LogoutView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(None, status=status.HTTP_200_OK)
+
+class MeView(APIView):
+    """GET & PATCH /api/v1/auth/me/ — Authenticated account settings."""
+ 
+    permission_classes = (IsAuthenticated,)
+ 
+    def get(self, request):
+        self.response_message = "Account profile retrieved successfully."
+        serializer = MeSerializer(request.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+ 
+    def patch(self, request):
+        self.response_message = "Account profile updated successfully."
+        serializer = MeSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)

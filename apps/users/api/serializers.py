@@ -76,3 +76,34 @@ class LogoutSerializer(serializers.Serializer):
             self.token.blacklist()
         except TokenError:
             raise serializers.ValidationError({"refresh": "Token is already blacklisted."})
+
+class MeSerializer(serializers.ModelSerializer):
+    """
+    Read and update authenticated user profile .
+    Enforces BR-01 unique email/phone while keeping role and is_active immutable.
+    """
+
+    class Meta:
+        model = User
+        fields = ("id", "full_name", "email", "phone", "role", "is_active", "created_at")
+        read_only_fields = ("id", "role", "is_active", "created_at")
+
+    def validate_email(self, value: str) -> str:
+        normalized = value.strip().lower()
+        qs = User.objects.filter(email__iexact=normalized)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("This email address is already in use.")
+        return normalized
+
+    def validate_phone(self, value: str) -> str:
+        normalized = User.objects.normalize_phone(value)
+        if len(normalized) < 8:
+            raise serializers.ValidationError("Enter a valid phone number.")
+        qs = User.objects.filter(phone=normalized)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("This phone number is already in use.")
+        return normalized

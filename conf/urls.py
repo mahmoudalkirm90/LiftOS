@@ -19,6 +19,7 @@ openAPISchema_urls = [
 ]
 
 urlpatterns = [
+    path("api/", include(urlpatterns_api_v1)),
 ]
 
-urlpatterns += openAPISchema_urls + urlpatterns_api_v1
+urlpatterns += openAPISchema_urls
