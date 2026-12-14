@@ -40,6 +40,9 @@ FRAMEWORK_APPS = [
 THIRD_PARTY_APPS = [
     # 'rest_framework',
     # 'drf_spectacular',
+    
+    # API Documentation
+    'drf_spectacular',
 ]
 
 LOCAL_APPS = [
@@ -139,4 +142,27 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "core.pagination.StandardPagination",
     "PAGE_SIZE": 20,
     "EXCEPTION_HANDLER": "core.exceptions.custom_exception_handler",
+
+    # Enable drf-spectacular schema generation
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'FitOS API Documentation',
+    'DESCRIPTION': 'OpenAPI 3.0 documentation for OWNER, RECEPTIONIST, TRAINER, TRAINEE APIs.',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+
+    # Allow testing JWT endpoints directly inside Swagger UI using the "Authorize" button
+    'COMPONENT_SPLIT_REQUEST': True,
+    'SECURITY': [{'BearerAuth': []}],
+    'APPEND_COMPONENTS': {
+        'securitySchemes': {
+            'BearerAuth': {
+                'type': 'http',
+                'scheme': 'bearer',
+                'bearerFormat': 'JWT',
+            }
+        }
+    },
 }
