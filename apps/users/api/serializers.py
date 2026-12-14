@@ -2,6 +2,9 @@ from rest_framework import serializers
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+
 from apps.users.exceptions import (
     AccountDeactivatedError,
     InvalidCredentialsError,
@@ -9,10 +12,17 @@ from apps.users.exceptions import (
     TokenAlreadyBlacklistedError,
     InvalidPhoneFormatError,
     DuplicateEmailError, 
-    DuplicatePhoneError, 
+    DuplicatePhoneError,
+    IncorrectCurrentPasswordError, 
+    PasswordUnchangedError,  
+    TokenAlreadyBlacklistedError, 
+    WeakPasswordError, 
 )
 from apps.users.models import User
-
+from rest_framework_simplejwt.token_blacklist.models import (
+    BlacklistedToken,
+    OutstandingToken,
+)
 
 class UserSummarySerializer(serializers.ModelSerializer):
     class Meta:
@@ -117,3 +127,38 @@ class MeSerializer(serializers.ModelSerializer):
         if qs.exists():
             raise DuplicatePhoneError()
         return normalized
+
+
+ 
+class ChangePasswordSerializer(serializers.Serializer):
+    """Verify current password, enforce Django password validators, revoke old tokens."""
+ 
+    current_password = serializers.CharField(write_only=True, required=True, trim_whitespace=False)
+    new_password = serializers.CharField(write_only=True, required=True, trim_whitespace=False)
+ 
+    def validate_current_password(self, value: str) -> str:
+        user = self.context["request"].user
+        if not user.check_password(value):
+            raise IncorrectCurrentPasswordError()
+        return value
+ 
+    def validate(self, attrs):
+        user = self.context["request"].user
+        if attrs["current_password"] == attrs["new_password"]:
+            raise PasswordUnchangedError()
+        try:
+            validate_password(attrs["new_password"], user=user)
+        except DjangoValidationError as exc:
+            raise WeakPasswordError(details={"new_password": list(exc.messages)}) from exc
+        return attrs
+ 
+    def save(self, **kwargs):
+        user = self.context["request"].user
+        user.set_password(self.validated_data["new_password"])
+        user.token_version += 1
+        user.save(update_fields=["password", "token_version", "updated_at"])
+ 
+        # Revoke all outstanding refresh tokens (and token_version invalidates all active access tokens)
+        for token in OutstandingToken.objects.filter(user=user):
+            BlacklistedToken.objects.get_or_create(token=token)
+        return user

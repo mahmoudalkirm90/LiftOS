@@ -71,3 +71,27 @@ class InvalidPhoneFormatError(BusinessRuleError):
     status_code = status.HTTP_400_BAD_REQUEST
     default_detail = "Enter a valid phone number."
     default_code = "INVALID_PHONE_FORMAT"
+
+
+class IncorrectCurrentPasswordError(BusinessRuleError):
+    """Raised when current_password verification fails during password change (FR-AUTH-03)."""
+ 
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = "Current password is incorrect."
+    default_code = "INCORRECT_CURRENT_PASSWORD"
+ 
+ 
+class PasswordUnchangedError(BusinessRuleError):
+    """Raised when new_password matches current_password."""
+ 
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = "New password must differ from the current password."
+    default_code = "PASSWORD_UNCHANGED"
+ 
+ 
+class WeakPasswordError(BusinessRuleError):
+    """Raised when new_password violates Django password validators (NFR-02)."""
+ 
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = "Password does not meet security requirements."
+    default_code = "WEAK_PASSWORD"

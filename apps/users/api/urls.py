@@ -5,6 +5,7 @@ from apps.users.api.views import (
     LogoutView,
     TokenRefreshView,
     MeView, 
+    ChangePasswordView
     )
 
 urlpatterns = [
@@ -12,4 +13,5 @@ urlpatterns = [
     path("token/refresh/", TokenRefreshView.as_view(), name="auth-token-refresh"),
     path("logout/", LogoutView.as_view(), name="auth-logout"),
     path("me/", MeView.as_view(), name="auth-me"),
+    path("password/change", ChangePasswordView.as_view(), name = "auth-change-password")
 ]

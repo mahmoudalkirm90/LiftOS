@@ -9,6 +9,7 @@ from apps.users.api.serializers import (
     LogoutSerializer,
     TokenRefreshSerializer,
     MeSerializer, 
+    ChangePasswordSerializer
 )
 
 
@@ -66,3 +67,19 @@ class MeView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+class ChangePasswordView(APIView):
+    """POST /api/v1/auth/change-password/ — Change password with verification."""
+ 
+    permission_classes = (IsAuthenticated,)
+    response_message = "Password changed successfully. Please sign in again on other devices."
+ 
+    def post(self, request):
+        serializer = ChangePasswordSerializer(
+            data=request.data,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(None, status=status.HTTP_200_OK)
+ 
