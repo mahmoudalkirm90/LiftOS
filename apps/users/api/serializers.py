@@ -36,6 +36,7 @@ class LoginSerializer(serializers.Serializer):
 
         refresh = RefreshToken.for_user(user)
         refresh["role"] = user.role
+        refresh["token_version"] = user.token_version
 
         return {
             "access": str(refresh.access_token),
@@ -63,7 +64,7 @@ class LogoutSerializer(serializers.Serializer):
     """Invalidate a refresh token via SimpleJWT token blacklist (FR-AUTH-02)."""
 
     refresh = serializers.CharField(required=True)
-
+    
     def validate(self, attrs):
         try:
             self.token = RefreshToken(attrs["refresh"])

@@ -29,7 +29,8 @@ class User(AbstractBaseUser):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
+    token_version = models.PositiveIntegerField(default=1)
+    
     objects = UserManager()
 
     USERNAME_FIELD = "email"

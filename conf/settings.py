@@ -138,12 +138,19 @@ MAILERS = {
     },
 }
 
-#   Django REST Framework settings
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "liftos-auth-denylist",
+    }
+}
+
+# Django REST Framework settings
 REST_FRAMEWORK = {
 
-    # authentication and permission classes
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # Custome authentication class for revoke access token 
+        "apps.users.authentication.LiftOSJWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
