@@ -213,6 +213,14 @@ SPECTACULAR_SETTINGS = {
             "name": "Auth — Account Settings",
             "description": "Authenticated user profile retrieval, partial updates, and password changes.",
         },
+        {
+            "name": "Staff — Directory",
+            "description": "Owner-only staff account listing (role, is_active filters) and detail retrieval.",
+        },
+        {
+            "name": "Staff — Management",
+            "description": "Owner-only staff creation (201) and PATCH updates / soft-deactivation (BR-01).",
+        },
     ],
 }
 

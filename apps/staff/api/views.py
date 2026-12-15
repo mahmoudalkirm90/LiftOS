@@ -8,6 +8,13 @@ from apps.staff.api.serializers import (
     StaffReadSerializer,
     StaffUpdateSerializer,
 )
+from apps.staff.api.docs import (
+    create_staff_docs,
+    list_staff_docs,
+    retrieve_staff_docs,
+    update_staff_docs,
+)
+
 from apps.staff.services import StaffService
 from apps.staff.throttles import StaffWriteRateThrottle
 from core.pagination import StandardPagination
@@ -19,11 +26,16 @@ class StaffListCreateView(APIView):
 
     permission_classes = (IsOwner,)
 
+    """
+        POST (write on staff) => staff_write throttle rate. 
+        GET => General auth user throttle rate.
+    """
     def get_throttles(self):
         if self.request.method == "POST":
             return [StaffWriteRateThrottle()]
         return super().get_throttles()
 
+    @list_staff_docs
     def get(self, request):
         self.response_message = "Staff list retrieved successfully."
         query_serializer = StaffListQuerySerializer(data=request.query_params)
@@ -39,6 +51,7 @@ class StaffListCreateView(APIView):
         serializer = StaffReadSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)
 
+    @create_staff_docs
     def post(self, request):
         self.response_message = "Staff member created successfully."
         serializer = StaffCreateSerializer(data=request.data)
@@ -67,11 +80,13 @@ class StaffDetailView(APIView):
             return [StaffWriteRateThrottle()]
         return super().get_throttles()
 
+    @retrieve_staff_docs
     def get(self, request, id: int):
         self.response_message = "Staff member retrieved successfully."
         staff_user = StaffService.get_staff_by_id(id)
         return Response(StaffReadSerializer(staff_user).data, status=status.HTTP_200_OK)
 
+    @update_staff_docs
     def patch(self, request, id: int):
         self.response_message = "Staff member updated successfully."
         serializer = StaffUpdateSerializer(data=request.data, partial=True)
