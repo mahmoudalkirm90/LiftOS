@@ -1,8 +1,4 @@
 from django.urls import path, include
-
-urlpatterns_api_v1 = [
-    path("v1/auth/", include("apps.users.api.urls")),
-]
 from django.contrib import admin
 from django.urls import path
 from drf_spectacular.views import (
@@ -10,6 +6,13 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
     SpectacularRedocView,
 )
+
+
+urlpatterns_api_v1 = [
+    path("auth/", include("apps.users.api.urls")),
+    path("staff/", include("apps.staff.api.urls")), 
+
+]
 
 # OpenAPI Schema & Swagger UI (Admin Session Only)
 openAPISchema_urls = [
@@ -19,7 +22,7 @@ openAPISchema_urls = [
 ]
 
 urlpatterns = [
-    path("api/", include(urlpatterns_api_v1)),
+    path("api/v1/", include(urlpatterns_api_v1)),
 ]
 
 urlpatterns += openAPISchema_urls

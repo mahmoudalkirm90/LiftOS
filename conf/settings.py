@@ -51,6 +51,7 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS = [
     'core', 
     'apps.users',
+    "apps.staff",
 ]
 
 INSTALLED_APPS = FRAMEWORK_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -212,6 +213,14 @@ SPECTACULAR_SETTINGS = {
             "name": "Auth — Account Settings",
             "description": "Authenticated user profile retrieval, partial updates, and password changes.",
         },
+        {
+            "name": "Staff — Directory",
+            "description": "Owner-only staff account listing (role, is_active filters) and detail retrieval.",
+        },
+        {
+            "name": "Staff — Management",
+            "description": "Owner-only staff creation (201) and PATCH updates / soft-deactivation (BR-01).",
+        },
     ],
 }
 
@@ -229,6 +238,9 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
         "auth_logout": "20/min",
         "auth_profile_update": "15/min",
         "auth_change_password": "5/hour",
+
+        # Staff management thrttles
+        "staff_write": "30/min",
     }
 
 
