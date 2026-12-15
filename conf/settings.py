@@ -230,6 +230,9 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
         "auth_logout": "20/min",
         "auth_profile_update": "15/min",
         "auth_change_password": "5/hour",
+
+        # Staff management thrttles
+        "staff_write": "30/min",
     }
 
 
