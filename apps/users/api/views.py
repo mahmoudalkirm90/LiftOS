@@ -21,6 +21,16 @@ from apps.users.throttles import (
     ProfileUpdateRateThrottle,
     TokenRefreshRateThrottle,
 )
+from apps.users.api.docs import (
+    me_get_docs, 
+    me_patch_docs, 
+    login_docs, 
+    logout_docs, 
+    change_password_docs, 
+    token_refresh_docs,
+
+)
+
 from core.audit import record_audit_event, snapshot_fields
 
 User = get_user_model()
@@ -31,7 +41,8 @@ class LoginView(APIView):
     authentication_classes = ()
     response_message = "Logged in successfully."
     throttle_classes = (LoginRateThrottle,)
-
+    
+    @login_docs
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         with transaction.atomic():
@@ -60,6 +71,8 @@ class TokenRefreshView(APIView):
     authentication_classes = ()
     response_message = "Access token refreshed successfully."
     throttle_classes = (TokenRefreshRateThrottle,)
+
+    @token_refresh_docs
     def post(self, request):
         serializer = TokenRefreshSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -73,6 +86,7 @@ class LogoutView(APIView):
     response_message = "Logged out successfully."
     throttle_classes = (LogoutRateThrottle,)
 
+    @logout_docs
     def post(self, request):
         serializer = LogoutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -93,11 +107,14 @@ class MeView(APIView):
     """GET & PATCH /api/v1/auth/me/ — Authenticated account settings."""
 
     permission_classes = (IsAuthenticated,)
+
+    @me_get_docs
     def get(self, request):
         self.response_message = "Account profile retrieved successfully."
         serializer = MeSerializer(request.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @me_patch_docs
     def patch(self, request):
         self.response_message = "Account profile updated successfully."
         serializer = MeSerializer(request.user, data=request.data, partial=True)
@@ -137,6 +154,7 @@ class ChangePasswordView(APIView):
     response_message = "Password changed successfully. Please sign in again on other devices."
     throttle_classes = (ChangePasswordRateThrottle,)
 
+    @change_password_docs
     def post(self, request):
         serializer = ChangePasswordSerializer(
             data=request.data,
