@@ -203,6 +203,16 @@ SPECTACULAR_SETTINGS = {
             }
         }
     },
+    "TAGS": [
+        {
+            "name": "Auth — Sessions",
+            "description": "JWT login, access token refresh, and session logout/revocation.",
+        },
+        {
+            "name": "Auth — Account Settings",
+            "description": "Authenticated user profile retrieval, partial updates, and password changes.",
+        },
+    ],
 }
 
 # Rate Limitings
