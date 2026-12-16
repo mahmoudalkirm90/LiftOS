@@ -52,6 +52,7 @@ LOCAL_APPS = [
     'core', 
     'apps.users',
     "apps.staff",
+    "apps.plans",
     "apps.trainees"
 ]
 

@@ -7,10 +7,10 @@ from drf_spectacular.views import (
     SpectacularRedocView,
 )
 
-
 urlpatterns_api_v1 = [
     path("auth/", include("apps.users.api.urls")),
-    path("staff/", include("apps.staff.api.urls")), 
+    path("staff/", include("apps.staff.api.urls")),
+    path("plans/", include("apps.plans.api.urls")),
     path('trainees/', include("apps.trainees.api.urls"))
 ]
 
