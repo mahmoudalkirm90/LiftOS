@@ -52,6 +52,7 @@ LOCAL_APPS = [
     'core', 
     'apps.users',
     "apps.staff",
+    "apps.trainees"
 ]
 
 INSTALLED_APPS = FRAMEWORK_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -221,6 +222,20 @@ SPECTACULAR_SETTINGS = {
             "name": "Staff — Management",
             "description": "Owner-only staff creation (201) and PATCH updates / soft-deactivation (BR-01).",
         },
+        {
+            "name": "Trainees — Directory",
+            "description": (
+            "Receptionist & Owner trainee listing (search, subscription_status [TODO]) "
+            "and detail retrieval by TraineeProfile.id."
+        ),
+        },
+        {
+            "name": "Trainees — Management",
+            "description": (
+            "Receptionist & Owner trainee onboarding (201), active trainer assignment (BR-05), "
+            "basic info updates, and soft-deactivation (BR-01)."
+        ),
+        },
     ],
 }
 
@@ -241,6 +256,8 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
 
         # Staff management thrttles
         "staff_write": "30/min",
+
+        "trainee_write": "15/min",
     }
 
 
