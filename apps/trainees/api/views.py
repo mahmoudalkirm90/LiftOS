@@ -8,6 +8,12 @@ from apps.trainees.api.serializers import (
     TraineeReadSerializer,
     TraineeUpdateSerializer,
 )
+from apps.trainees.api.docs import (
+    create_trainee_docs,
+    list_trainees_docs,
+    retrieve_trainee_docs,
+    update_trainee_docs,
+)
 from apps.trainees.services import TraineeService
 from apps.trainees.throttles import TraineeWriteRateThrottle
 from apps.users.permissions import IsReceptionistOrOwner
@@ -27,6 +33,7 @@ class TraineeListCreateView(APIView):
             return [TraineeWriteRateThrottle()]
         return super().get_throttles()
 
+    @list_trainees_docs
     def get(self, request):
         self.response_message = "Trainees list retrieved successfully."
         query_serializer = TraineeListQuerySerializer(data=request.query_params)
@@ -42,6 +49,7 @@ class TraineeListCreateView(APIView):
         serializer = TraineeReadSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)
 
+    @create_trainee_docs
     def post(self, request):
         self.response_message = "Trainee registered successfully."
         serializer = TraineeCreateSerializer(data=request.data)
@@ -80,11 +88,13 @@ class TraineeDetailView(APIView):
             return [TraineeWriteRateThrottle()]
         return super().get_throttles()
 
+    @retrieve_trainee_docs
     def get(self, request, id: int):
         self.response_message = "Trainee retrieved successfully."
         profile = TraineeService.get_trainee_by_id(id)
         return Response(TraineeReadSerializer(profile).data, status=status.HTTP_200_OK)
 
+    @update_trainee_docs
     def patch(self, request, id: int):
         self.response_message = "Trainee updated successfully."
         serializer = TraineeUpdateSerializer(data=request.data, partial=True)
