@@ -242,6 +242,8 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
 
         # Staff management thrttles
         "staff_write": "30/min",
+
+        "trainee_write": "15/min",
     }
 
 
