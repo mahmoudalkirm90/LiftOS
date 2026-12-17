@@ -13,7 +13,8 @@ urlpatterns_api_v1 = [
     path("plans/", include("apps.plans.api.urls")),
     path('trainees/', include("apps.trainees.api.urls")), 
     path("subscriptions/", include("apps.subscriptions.api.subscriptions-urls")),
-    path("payments/", include("apps.subscriptions.api.payments-urls"))
+    path("payments/", include("apps.subscriptions.api.payments-urls")), 
+    path("attendance/", include("apps.attendance.api.urls")),
 ]
 
 # OpenAPI Schema & Swagger UI (Admin Session Only)
