@@ -238,6 +238,14 @@ SPECTACULAR_SETTINGS = {
             "basic info updates, and soft-deactivation (BR-01)."
         ),
         },
+        {
+            "name": "Subscriptions",
+            "description": "Subscription lifecycle, early renewals (BR-05), and Owner-only discounts (BR-02).",
+        },
+        {
+            "name": "Payments",
+            "description": "Initial and installment payment recording with remaining-balance enforcement (BR-06).",
+        }
     ],
 }
 

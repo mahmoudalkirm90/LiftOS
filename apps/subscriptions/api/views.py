@@ -12,6 +12,13 @@ from apps.subscriptions.api.serializers import (
     PaymentReadSerializer, 
     PaymentListQuerySerializer
 )
+from apps.subscriptions.api.docs import (
+    list_payments_docs, 
+    create_payment_docs, 
+    list_subscriptions_docs,
+    create_subscription_docs,
+    apply_discount_docs, 
+)
 from apps.subscriptions.services import  SubscriptionService, PaymentService
 from apps.users.permissions import IsOwner, IsReceptionistOrOwner
 from core.pagination import StandardPagination
@@ -21,7 +28,8 @@ class SubscriptionListCreateView(APIView):
     """GET & POST /api/v1/subscriptions/ — List, create, or early-renew subscriptions."""
  
     permission_classes = (IsReceptionistOrOwner,)
- 
+
+    @list_subscriptions_docs
     def get(self, request):
         self.response_message = "Subscriptions retrieved successfully."
         query_serializer = SubscriptionListQuerySerializer(data=request.query_params)
@@ -37,7 +45,8 @@ class SubscriptionListCreateView(APIView):
         page = paginator.paginate_queryset(queryset, request, view=self)
         serializer = SubscriptionReadSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)
- 
+
+    @create_subscription_docs
     def post(self, request):
         self.response_message = "Subscription created successfully."
         serializer = SubscriptionCreateSerializer(data=request.data)
@@ -62,7 +71,8 @@ class SubscriptionDiscountView(APIView):
     """PATCH /api/v1/subscriptions/<id>/discount/ — Owner-only discount grant (BR-02)."""
  
     permission_classes = (IsOwner,)
- 
+
+    @apply_discount_docs
     def patch(self, request, id: int):
         self.response_message = "Subscription discount applied successfully."
         serializer = SubscriptionDiscountSerializer(data=request.data)
@@ -83,7 +93,8 @@ class PaymentListCreateView(APIView):
     """GET & POST /api/v1/payments/ — List and record subscription payments (BR-06)."""
  
     permission_classes = (IsReceptionistOrOwner,)
- 
+
+    @list_payments_docs
     def get(self, request):
         self.response_message = "Payments retrieved successfully."
         query_serializer = PaymentListQuerySerializer(data=request.query_params)
@@ -97,7 +108,8 @@ class PaymentListCreateView(APIView):
         page = paginator.paginate_queryset(queryset, request, view=self)
         serializer = PaymentReadSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)
- 
+
+    @create_payment_docs
     def post(self, request):
         self.response_message = "Payment recorded successfully."
         serializer = PaymentCreateSerializer(data=request.data)
