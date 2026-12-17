@@ -274,6 +274,9 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
         "subscription_write": "30/min",
         "subscription_discount": "20/min",
         "payment_write": "40/min",
+
+        # Attendance
+        "attendance_checkin": "60/min",
     }
 
 

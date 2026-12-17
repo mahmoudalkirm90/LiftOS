@@ -8,6 +8,7 @@ from apps.attendance.api.serializers import (
     AttendanceReadSerializer,
 )
 from apps.attendance.services import AttendanceService
+from apps.attendance.throttles import AttendanceCheckInRateThrottle
 from apps.users.permissions import IsReceptionistOrOwner
 from core.pagination import StandardPagination
 
@@ -15,6 +16,12 @@ from core.pagination import StandardPagination
 class AttendanceListCreateView(APIView):
 
     permission_classes = (IsReceptionistOrOwner,)
+
+    # Enforce check in rate limiting on write operation only     
+    def get_throttles(self):
+        if self.request.method == "POST":
+            return [AttendanceCheckInRateThrottle()]
+        return super().get_throttles()
 
     def get(self, request):
         self.response_message = "Attendance records retrieved successfully."

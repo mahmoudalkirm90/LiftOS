@@ -17,6 +17,9 @@ from apps.subscriptions.services import SubscriptionService
 from apps.trainees.models import TraineeProfile
 from apps.users.models import User, UserRole
 
+from apps.attendance.audit import AttendanceAuditAction
+
+from core.audit import record_audit_event
 
 class AttendanceService:
     """
@@ -115,6 +118,26 @@ class AttendanceService:
                         "check_in_date": today.isoformat(),
                     }
                 ) from exc
+
+            # Finally daily attendance check in operation record in audit log 
+            record_audit_event(
+                request=request,
+                actor=actor,
+                action=AttendanceAuditAction.CHECKED_IN,
+                target_model="Attendance",
+                target_id=attendance.id,
+                new_values={
+                    "trainee_id": trainee.id,
+                    "recorded_by_id": actor.id,
+                    "check_in_date": attendance.check_in_date.isoformat(),
+                    "check_in_time": attendance.check_in_time.isoformat(),
+                },
+                metadata={
+                    "subscription_id": active_subscription.id,
+                    "subscription_end_date": active_subscription.end_date.isoformat(),
+                },
+            )
+
 
             return Attendance.objects.select_related(
                 "trainee",
