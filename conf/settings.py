@@ -53,7 +53,8 @@ LOCAL_APPS = [
     'apps.users',
     "apps.staff",
     "apps.plans",
-    "apps.trainees"
+    "apps.trainees", 
+    "apps.subscriptions",
 ]
 
 INSTALLED_APPS = FRAMEWORK_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -237,6 +238,14 @@ SPECTACULAR_SETTINGS = {
             "basic info updates, and soft-deactivation (BR-01)."
         ),
         },
+        {
+            "name": "Subscriptions",
+            "description": "Subscription lifecycle, early renewals (BR-05), and Owner-only discounts (BR-02).",
+        },
+        {
+            "name": "Payments",
+            "description": "Initial and installment payment recording with remaining-balance enforcement (BR-06).",
+        }
     ],
 }
 
@@ -259,6 +268,11 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
         "staff_write": "30/min",
 
         "trainee_write": "15/min",
+
+        # Subscriptions & Payments
+        "subscription_write": "30/min",
+        "subscription_discount": "20/min",
+        "payment_write": "40/min",
     }
 
 
