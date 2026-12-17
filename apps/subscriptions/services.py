@@ -25,9 +25,25 @@ from apps.subscriptions.exceptions import (
 from apps.subscriptions.models import Payment, Subscription, SubscriptionStatus
 from apps.trainees.models import TraineeProfile
 from apps.users.models import User, UserRole
+from apps.subscriptions.audit import SubscriptionAuditAction
+
+from core.audit import record_audit_event
 
 ZERO = Decimal("0.00")
 
+def _subscription_audit_snapshot(subscription: Subscription) -> dict:
+   """JSON-safe snapshot of Subscription fields for append-only AuditLog (BR-13)."""
+   return {
+       "trainee_id": subscription.trainee_id,
+       "plan_id": subscription.plan_id,
+       "created_by_id": subscription.created_by_id,
+       "start_date": subscription.start_date.isoformat(),
+       "end_date": subscription.end_date.isoformat(),
+       "price_at_purchase": str(subscription.price_at_purchase),
+       "discount_amount": str(subscription.discount_amount),
+       "discount_by_id": subscription.discount_by_id,
+       "status": subscription.status,
+   }
 
 def _with_financial_annotations(queryset: QuerySet[Subscription]) -> QuerySet[Subscription]:
 
@@ -207,13 +223,43 @@ class SubscriptionService:
                 status=initial_status,
             )
 
+            # Audit subscription
+            record_audit_event(
+                request=request,
+                actor=actor,
+                action=SubscriptionAuditAction.SUBSCRIPTION_CREATED,
+                target_model="Subscription",
+                target_id=subscription.id,
+                new_values=_subscription_audit_snapshot(subscription),
+                metadata={"is_early_renewal": latest_non_expired is not None},
+            )
+
             if initial_payment is not None:
-                Payment.objects.create(
+                payment = Payment.objects.create(
                     subscription=subscription,
                     received_by=actor,
                     amount=initial_payment,
                     notes=payment_notes.strip(),
                 )
+
+                # Audit payment
+                record_audit_event(
+                    request=request,
+                    actor=actor,
+                    action=SubscriptionAuditAction.PAYMENT_RECORDED,
+                    target_model="Payment",
+                    target_id=payment.id,
+                    new_values={
+                        "subscription_id": subscription.id,
+                        "received_by_id": actor.id,
+                        "amount": str(payment.amount),
+                        "notes": payment.notes,
+                    },
+                    metadata={
+                        "is_initial_payment": True,
+                        "remaining_balance_after": str(price_snapshot - initial_payment),
+                    },
+                 )
 
             return SubscriptionService.get_annotated_subscription(subscription.id)
 
@@ -227,6 +273,11 @@ class SubscriptionService:
     ) -> Subscription:
         if discount_amount < ZERO:
             raise InvalidDiscountAmountError()
+
+        pre_values = {
+            "discount_amount": str(subscription.discount_amount),
+            "discount_by_id": subscription.discount_by_id,
+        }
 
         with transaction.atomic():
             try:
@@ -260,7 +311,24 @@ class SubscriptionService:
 
             subscription.discount_amount = discount_amount
             subscription.discount_by = actor
-            subscription.save(update_fields=["discount_amount", "discount_by"])
+            subscription.save(update_fields=["discount_amount", "discount_by"])            
+            record_audit_event(
+                request=request,
+                actor=actor,
+                action=SubscriptionAuditAction.DISCOUNT_APPLIED,
+                target_model="Subscription",
+                target_id=subscription.id,
+                old_values=pre_values,
+                new_values={
+                    "discount_amount": str(subscription.discount_amount),
+                    "discount_by_id": subscription.discount_by_id,
+                },
+                metadata={
+                    "remaining_balance_after": str(
+                        subscription.price_at_purchase - subscription.discount_amount - total_paid
+                    )
+                },
+            )
 
             return SubscriptionService.get_annotated_subscription(subscription.id)
 
@@ -292,7 +360,7 @@ class PaymentService:
     ) -> Payment:
         if amount <= ZERO:
             raise InvalidPaymentAmountError()
- 
+        old_status = subscription.status
         with transaction.atomic():
             try:
                 subscription = (
@@ -333,7 +401,38 @@ class PaymentService:
                     else SubscriptionStatus.ACTIVE
                 )
                 subscription.save(update_fields=["status"])
- 
+
+                # Audit paided total price of subscription
+                if subscription.status == SubscriptionStatus.ACTIVE:
+                    record_audit_event(
+                        request=request,
+                        actor=actor,
+                        action=SubscriptionAuditAction.SUBSCRIPTION_ACTIVATED,
+                        target_model="Subscription",
+                        target_id=subscription.id,
+                        old_values={"status": old_status},
+                        new_values={"status": subscription.status},
+                        metadata={"triggered_by_payment_id": payment.id},
+                    )
+            # Recorde all payments
+            record_audit_event(
+                request=request,
+                actor=actor,
+                action=SubscriptionAuditAction.PAYMENT_RECORDED,
+                target_model="Payment",
+                target_id=payment.id,
+                new_values={
+                    "subscription_id": subscription.id,
+                    "received_by_id": actor.id,
+                    "amount": str(payment.amount),
+                    "notes": payment.notes,
+                },
+                metadata={
+                    "remaining_balance_after": str(remaining_balance - amount),
+                },
+            )
+
+
             return Payment.objects.select_related(
                 "subscription",
                 "subscription__trainee",
