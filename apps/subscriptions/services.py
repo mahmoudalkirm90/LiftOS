@@ -20,6 +20,7 @@ from apps.subscriptions.exceptions import (
     SubscriptionOverlapError,
     SubscriptionPlanNotFoundError,
     TraineeNotFoundError,
+    SubscriptionAlreadyPaidError,
 )
 from apps.subscriptions.models import Payment, Subscription, SubscriptionStatus
 from apps.trainees.models import TraineeProfile
@@ -262,3 +263,81 @@ class SubscriptionService:
             subscription.save(update_fields=["discount_amount", "discount_by"])
 
             return SubscriptionService.get_annotated_subscription(subscription.id)
+
+
+class PaymentService:
+    """Isolated business-logic & concurrency-safe orchestration layer for payments."""
+ 
+    @staticmethod
+    def list_payments(*, subscription_id: int | None = None) -> QuerySet[Payment]:
+        qs = Payment.objects.select_related(
+            "subscription",
+            "subscription__trainee",
+            "subscription__trainee__user",
+            "subscription__plan",
+            "received_by",
+        )
+        if subscription_id is not None:
+            qs = qs.filter(subscription_id=subscription_id)
+        return qs.order_by("-paid_at", "-id")
+ 
+    @staticmethod
+    def record_payment(
+        *,
+        actor: User,
+        request,
+        subscription_id: int,
+        amount: Decimal,
+        notes: str = "",
+    ) -> Payment:
+        if amount <= ZERO:
+            raise InvalidPaymentAmountError()
+ 
+        with transaction.atomic():
+            try:
+                subscription = (
+                    Subscription.objects.select_for_update()
+                    .select_related("trainee", "trainee__user", "plan", "created_by")
+                    .get(pk=subscription_id)
+                )
+            except Subscription.DoesNotExist:
+                raise SubscriptionNotFoundError()
+ 
+            total_paid = subscription.payments.aggregate(
+                total=Coalesce(Sum("amount"), Value(ZERO))
+            )["total"]
+            remaining_balance = (
+                subscription.price_at_purchase - subscription.discount_amount - total_paid
+            )
+ 
+            if remaining_balance <= ZERO:
+                raise SubscriptionAlreadyPaidError()
+ 
+            if amount > remaining_balance:
+                raise PaymentExceedsRemainingBalanceError(
+                    details={"remaining_balance": str(remaining_balance)}
+                )
+ 
+            payment = Payment.objects.create(
+                subscription=subscription,
+                received_by=actor,
+                amount=amount,
+                notes=notes.strip(),
+            )
+ 
+            if subscription.status == SubscriptionStatus.PENDING:
+                today = timezone.localdate()
+                subscription.status = (
+                    SubscriptionStatus.EXPIRED
+                    if subscription.end_date < today
+                    else SubscriptionStatus.ACTIVE
+                )
+                subscription.save(update_fields=["status"])
+ 
+            return Payment.objects.select_related(
+                "subscription",
+                "subscription__trainee",
+                "subscription__trainee__user",
+                "subscription__plan",
+                "received_by",
+            ).get(pk=payment.id)

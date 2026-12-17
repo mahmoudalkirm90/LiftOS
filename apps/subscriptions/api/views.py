@@ -7,8 +7,12 @@ from apps.subscriptions.api.serializers import (
     SubscriptionDiscountSerializer,
     SubscriptionListQuerySerializer,
     SubscriptionReadSerializer,
+
+    PaymentCreateSerializer, 
+    PaymentReadSerializer, 
+    PaymentListQuerySerializer
 )
-from apps.subscriptions.services import  SubscriptionService
+from apps.subscriptions.services import  SubscriptionService, PaymentService
 from apps.users.permissions import IsOwner, IsReceptionistOrOwner
 from core.pagination import StandardPagination
  
@@ -73,4 +77,41 @@ class SubscriptionDiscountView(APIView):
         return Response(
             SubscriptionReadSerializer(subscription).data,
             status=status.HTTP_200_OK,
+        )
+
+class PaymentListCreateView(APIView):
+    """GET & POST /api/v1/payments/ — List and record subscription payments (BR-06)."""
+ 
+    permission_classes = (IsReceptionistOrOwner,)
+ 
+    def get(self, request):
+        self.response_message = "Payments retrieved successfully."
+        query_serializer = PaymentListQuerySerializer(data=request.query_params)
+        query_serializer.is_valid(raise_exception=True)
+        params = query_serializer.validated_data
+ 
+        queryset = PaymentService.list_payments(
+            subscription_id=params.get("subscription_id"),
+        )
+        paginator = StandardPagination()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        serializer = PaymentReadSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
+ 
+    def post(self, request):
+        self.response_message = "Payment recorded successfully."
+        serializer = PaymentCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        validated = serializer.validated_data
+ 
+        payment = PaymentService.record_payment(
+            actor=request.user,
+            request=request,
+            subscription_id=validated["subscription_id"],
+            amount=validated["amount"],
+            notes=validated.get("notes", ""),
+        )
+        return Response(
+            PaymentReadSerializer(payment).data,
+            status=status.HTTP_201_CREATED,
         )

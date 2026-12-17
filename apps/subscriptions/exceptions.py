@@ -105,3 +105,9 @@ class PaymentExceedsRemainingBalanceError(BusinessRuleError):
     status_code = status.HTTP_400_BAD_REQUEST
     default_detail = "Payment amount exceeds the remaining balance."
     default_code = "PAYMENT_EXCEEDS_REMAINING_BALANCE"
+
+class SubscriptionAlreadyPaidError(BusinessRuleError): 
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = "Subscription already paid the total price"
+    default_code = "SUBSCRIPTIONS_ALREADY_PAID"
+    

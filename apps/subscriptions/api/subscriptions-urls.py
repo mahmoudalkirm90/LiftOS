@@ -7,11 +7,11 @@ from apps.subscriptions.api.views import (
  
 urlpatterns = [
     # List & Create
-    path("subscriptions/", SubscriptionListCreateView.as_view(), name="subscription-list-create"),
+    path("", SubscriptionListCreateView.as_view(), name="subscription-list-create"),
     
     # Subscirption Discount by id
     path(
-        "subscriptions/<int:id>/discount/",
+        "<int:id>/discount/",
         SubscriptionDiscountView.as_view(),
         name="subscription-discount",
     ),

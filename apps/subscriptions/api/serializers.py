@@ -98,3 +98,43 @@ class SubscriptionListQuerySerializer(serializers.Serializer):
         default=None,
         help_text="Filter subscriptions with remaining_balance > 0 when true.",
     )
+
+
+class PaymentReadSerializer(serializers.ModelSerializer):
+ 
+    subscription_id = serializers.IntegerField(read_only=True)
+    trainee_id = serializers.IntegerField(source="subscription.trainee_id", read_only=True)
+    trainee_name = serializers.CharField(
+        source="subscription.trainee.user.full_name",
+        read_only=True,
+    )
+    received_by_id = serializers.IntegerField(read_only=True)
+    received_by_name = serializers.CharField(source="received_by.full_name", read_only=True)
+    subscription_status = serializers.CharField(source="subscription.status", read_only=True)
+ 
+    class Meta:
+        model = Payment
+        fields = (
+            "id",
+            "subscription_id",
+            "trainee_id",
+            "trainee_name",
+            "received_by_id",
+            "received_by_name",
+            "amount",
+            "paid_at",
+            "notes",
+            "subscription_status",
+        )
+        read_only_fields = fields
+ 
+ 
+class PaymentCreateSerializer(serializers.Serializer):
+ 
+    subscription_id = serializers.IntegerField(min_value=1, required=True)
+    amount = serializers.DecimalField(max_digits=10, decimal_places=2, required=True)
+    notes = serializers.CharField(required=False, allow_blank=True, default="", max_length=500)
+ 
+ 
+class PaymentListQuerySerializer(serializers.Serializer): 
+    subscription_id = serializers.IntegerField(min_value=1, required=False)
