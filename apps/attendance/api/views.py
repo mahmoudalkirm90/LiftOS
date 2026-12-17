@@ -7,6 +7,10 @@ from apps.attendance.api.serializers import (
     AttendanceListQuerySerializer,
     AttendanceReadSerializer,
 )
+from apps.attendance.api.docs import (
+    list_attendance_docs, 
+    check_in_attendance_docs
+)
 from apps.attendance.services import AttendanceService
 from apps.attendance.throttles import AttendanceCheckInRateThrottle
 from apps.users.permissions import IsReceptionistOrOwner
@@ -23,6 +27,7 @@ class AttendanceListCreateView(APIView):
             return [AttendanceCheckInRateThrottle()]
         return super().get_throttles()
 
+    @list_attendance_docs
     def get(self, request):
         self.response_message = "Attendance records retrieved successfully."
         query_serializer = AttendanceListQuerySerializer(data=request.query_params)
@@ -38,6 +43,7 @@ class AttendanceListCreateView(APIView):
         serializer = AttendanceReadSerializer(page, many=True)  #Output serializer
         return paginator.get_paginated_response(serializer.data)
 
+    @check_in_attendance_docs
     def post(self, request):
         self.response_message = "Trainee checked in successfully."
         serializer = AttendanceCheckInSerializer(data=request.data)
