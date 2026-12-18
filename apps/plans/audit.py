@@ -1,5 +1,5 @@
 class PlanAuditAction:
     CREATED = "plan.created"
-    UPDATE = "plan.updated"
+    UPDATED = "plan.updated"
     DEACTIVATED = "plan.deactivated"
     REACTIVATED = "plan.reactivated"
