@@ -1,7 +1,7 @@
 from decimal import Decimal
 from rest_framework import serializers
 from apps.plans.models import SubscriptionPlan
-
+from conf.settings import MAX_PLAN_DURATION_DAYS
 
 class SubscriptionPlanSerializer(serializers.ModelSerializer):
     class Meta:
@@ -19,4 +19,8 @@ class SubscriptionPlanSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError("The price must be greater than 0 ")
             return value
         
-
+    def validate_duration_days(self,value):
+         max_days=getattr(settings, "MAX_PLAN_DURATION_DAYS", 365)
+         if value < 1 or value > max_days:
+             raise serializers.ValidationError(f"Duration days must be between 1 and {max_days}.")
+         return value

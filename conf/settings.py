@@ -241,6 +241,14 @@ SPECTACULAR_SETTINGS = {
         ),
         },
         {
+            "name": "Plans — Directory",
+            "description": "Receptionist & Owner subscription plan listing (is_active filter).",
+        },
+        {
+            "name": "Plans — Management",
+            "description": "Owner-only subscription plan creation (201) and PATCH updates / soft-deactivation.",
+        },
+        {
             "name": "Subscriptions",
             "description": "Subscription lifecycle, early renewals (BR-05), and Owner-only discounts (BR-02).",
         },
@@ -309,3 +317,6 @@ if "test" in sys.argv:
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": ":memory:",
     }
+
+# Plans business rules
+MAX_PLAN_DURATION_DAYS = env.int("MAX_PLAN_DURATION_DAYS", default=365)
