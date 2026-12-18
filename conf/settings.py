@@ -55,7 +55,8 @@ LOCAL_APPS = [
     "apps.plans",
     "apps.trainees", 
     "apps.subscriptions",
-    "apps.attendance"
+    "apps.attendance", 
+    "apps.finance"
 ]
 
 INSTALLED_APPS = FRAMEWORK_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -247,6 +248,22 @@ SPECTACULAR_SETTINGS = {
             "name": "Payments",
             "description": "Initial and installment payment recording with remaining-balance enforcement (BR-06).",
         }
+        ,{
+            "name": "Supplies",
+            "description": "Gym supply requests and Owner approval workflow (FR-REC-04, BR-03).",
+        },
+        {
+            "name": "Finance — Ledger",
+            "description": "Owner-only append-only financial ledger and reversal entries (FR-OWN-03, BR-03).",
+        },
+        {
+            "name": "Reports",
+            "description": "Read-only periodic financial reports and net profit calculations (FR-OWN-04, BR-04).",
+        },
+        {
+            "name": "Audit Logs",
+            "description": "Owner-only read/filter access over append-only AuditLog records (FR-OWN-05, BR-13).",
+        },
     ],
 }
 
@@ -277,6 +294,11 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
 
         # Attendance
         "attendance_checkin": "60/min",
+
+        # Finance & Supplies throttles
+        "supply_write": "30/min",
+        "supply_decision": "20/min",
+        "finance_write": "30/min",
     }
 
 
