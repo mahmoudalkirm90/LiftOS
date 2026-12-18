@@ -2,6 +2,7 @@ from decimal import Decimal
 from rest_framework import serializers
 from apps.plans.models import SubscriptionPlan
 from conf.settings import MAX_PLAN_DURATION_DAYS
+from django.conf import settings
 
 class SubscriptionPlanSerializer(serializers.ModelSerializer):
     class Meta:
