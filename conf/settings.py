@@ -248,6 +248,22 @@ SPECTACULAR_SETTINGS = {
             "name": "Payments",
             "description": "Initial and installment payment recording with remaining-balance enforcement (BR-06).",
         }
+        ,{
+            "name": "Supplies",
+            "description": "Gym supply requests and Owner approval workflow (FR-REC-04, BR-03).",
+        },
+        {
+            "name": "Finance — Ledger",
+            "description": "Owner-only append-only financial ledger and reversal entries (FR-OWN-03, BR-03).",
+        },
+        {
+            "name": "Reports",
+            "description": "Read-only periodic financial reports and net profit calculations (FR-OWN-04, BR-04).",
+        },
+        {
+            "name": "Audit Logs",
+            "description": "Owner-only read/filter access over append-only AuditLog records (FR-OWN-05, BR-13).",
+        },
     ],
 }
 

@@ -25,7 +25,16 @@ from apps.finance.throttles import (
     FinanceTransactionWriteRateThrottle,
     SupplyDecisionRateThrottle, 
     SupplyRequestWriteRateThrottle, 
-    )
+)
+from apps.finance.api.docs import (
+    list_audit_logs_docs, 
+    list_transactions_docs, 
+    create_transaction_docs, 
+    create_supply_request_docs, 
+    financial_report_docs, 
+    list_supply_requests_docs, 
+    decide_supply_request_docs, 
+)
 from apps.users.permissions import IsOwner, IsReceptionistOrOwner
 
 from core.pagination import StandardPagination
@@ -39,7 +48,8 @@ class SupplyRequestListCreateView(APIView):
         if self.request.method == "POST":
             return [SupplyRequestWriteRateThrottle()]
         return super().get_throttles()
-    
+
+    @list_supply_requests_docs
     def get(self, request):
         self.response_message = "Supply requests retrieved successfully."
         query_serializer = SupplyRequestListQuerySerializer(data=request.query_params)
@@ -51,6 +61,7 @@ class SupplyRequestListCreateView(APIView):
         page = paginator.paginate_queryset(queryset, request, view=self)
         return paginator.get_paginated_response(SupplyRequestReadSerializer(page, many=True).data)
 
+    @create_supply_request_docs
     def post(self, request):
         self.response_message = "Supply request submitted successfully."
         serializer = SupplyRequestCreateSerializer(data=request.data)
@@ -68,6 +79,7 @@ class SupplyRequestDecisionView(APIView):
     permission_classes = (IsOwner,)
     throttle_classes = (SupplyDecisionRateThrottle,)
 
+    @decide_supply_request_docs
     def post(self, request, id: int):
         self.response_message = "Supply request decision recorded successfully."
         serializer = SupplyRequestDecisionSerializer(data=request.data)
@@ -88,7 +100,8 @@ class FinancialTransactionListCreateView(APIView):
         if self.request.method == "POST":
             return [FinanceTransactionWriteRateThrottle()]
         return super().get_throttles()
-    
+
+    @list_transactions_docs
     def get(self, request):
         self.response_message = "Financial transactions retrieved successfully."
         query_serializer = FinancialTransactionListQuerySerializer(data=request.query_params)
@@ -105,6 +118,7 @@ class FinancialTransactionListCreateView(APIView):
             FinancialTransactionReadSerializer(page, many=True).data
         )
 
+    @create_transaction_docs
     def post(self, request):
         self.response_message = "Financial transaction appended successfully."
         serializer = FinancialTransactionCreateSerializer(data=request.data)
@@ -124,6 +138,7 @@ class FinancialTransactionListCreateView(APIView):
 class FinancialReportView(APIView):
     permission_classes = (IsOwner,)
 
+    @financial_report_docs
     def get(self, request):
         self.response_message = "Financial report generated successfully."
         query_serializer = FinancialReportQuerySerializer(data=request.query_params)
@@ -139,6 +154,7 @@ class FinancialReportView(APIView):
 class AuditLogListView(APIView):
     permission_classes = (IsOwner,)
 
+    @list_audit_logs_docs
     def get(self, request):
         self.response_message = "Audit logs retrieved successfully."
         query_serializer = AuditLogListQuerySerializer(data=request.query_params)
