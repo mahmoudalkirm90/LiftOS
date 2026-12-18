@@ -56,7 +56,8 @@ LOCAL_APPS = [
     "apps.trainees", 
     "apps.subscriptions",
     "apps.attendance", 
-    "apps.finance"
+    "apps.finance", 
+    "apps.training",
 ]
 
 INSTALLED_APPS = FRAMEWORK_APPS + THIRD_PARTY_APPS + LOCAL_APPS
