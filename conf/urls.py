@@ -15,6 +15,10 @@ urlpatterns_api_v1 = [
     path("subscriptions/", include("apps.subscriptions.api.subscriptions-urls")),
     path("payments/", include("apps.subscriptions.api.payments-urls")), 
     path("attendance/", include("apps.attendance.api.urls")),
+    path("audit-logs/", include("apps.finance.api.audit-urls")), 
+
+    # Finance API Endpoints
+    path("/", include("apps.finance.api.finance-urls"))
 ]
 
 # OpenAPI Schema & Swagger UI (Admin Session Only)
