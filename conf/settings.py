@@ -278,6 +278,11 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
 
         # Attendance
         "attendance_checkin": "60/min",
+
+        # Finance & Supplies throttles
+        "supply_write": "30/min",
+        "supply_decision": "20/min",
+        "finance_write": "30/min",
     }
 
 

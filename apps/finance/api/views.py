@@ -21,13 +21,25 @@ from apps.finance.services import (
     FinancialReportService,
     SupplyRequestService,
 )
+from apps.finance.throttles import (
+    FinanceTransactionWriteRateThrottle,
+    SupplyDecisionRateThrottle, 
+    SupplyRequestWriteRateThrottle, 
+    )
 from apps.users.permissions import IsOwner, IsReceptionistOrOwner
+
 from core.pagination import StandardPagination
 
 
 class SupplyRequestListCreateView(APIView):
     permission_classes = (IsReceptionistOrOwner,)
 
+    # Custom Rate Limit on request supplies
+    def get_throttles(self):
+        if self.request.method == "POST":
+            return [SupplyRequestWriteRateThrottle()]
+        return super().get_throttles()
+    
     def get(self, request):
         self.response_message = "Supply requests retrieved successfully."
         query_serializer = SupplyRequestListQuerySerializer(data=request.query_params)
@@ -54,6 +66,7 @@ class SupplyRequestListCreateView(APIView):
 
 class SupplyRequestDecisionView(APIView):
     permission_classes = (IsOwner,)
+    throttle_classes = (SupplyDecisionRateThrottle,)
 
     def post(self, request, id: int):
         self.response_message = "Supply request decision recorded successfully."
@@ -71,6 +84,11 @@ class SupplyRequestDecisionView(APIView):
 class FinancialTransactionListCreateView(APIView):
     permission_classes = (IsOwner,)
 
+    def get_throttles(self):
+        if self.request.method == "POST":
+            return [FinanceTransactionWriteRateThrottle()]
+        return super().get_throttles()
+    
     def get(self, request):
         self.response_message = "Financial transactions retrieved successfully."
         query_serializer = FinancialTransactionListQuerySerializer(data=request.query_params)

@@ -18,7 +18,7 @@ urlpatterns_api_v1 = [
     path("audit-logs/", include("apps.finance.api.audit-urls")), 
 
     # Finance API Endpoints
-    path("/", include("apps.finance.api.finance-urls"))
+    path("", include("apps.finance.api.finance-urls"))
 ]
 
 # OpenAPI Schema & Swagger UI (Admin Session Only)
