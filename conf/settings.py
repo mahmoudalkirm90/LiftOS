@@ -56,7 +56,8 @@ LOCAL_APPS = [
     "apps.trainees", 
     "apps.subscriptions",
     "apps.attendance", 
-    "apps.finance"
+    "apps.finance", 
+    "apps.training",
 ]
 
 INSTALLED_APPS = FRAMEWORK_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -272,6 +273,14 @@ SPECTACULAR_SETTINGS = {
             "name": "Audit Logs",
             "description": "Owner-only read/filter access over append-only AuditLog records (FR-OWN-05, BR-13).",
         },
+        {
+            "name": "Training (Trainer)",
+            "description": "Trainer endpoints for assigned trainees, workout/diet plans, and reports (FR-TRN-01..04, BR-08..10).",
+        },
+        {
+            "name": "Trainee Portal (Me)",
+            "description": "Trainee self-service endpoints for plans, weight logs, and progress (FR-MEM-01..04, BR-10..12).",
+        },
     ],
 }
 
@@ -279,6 +288,7 @@ SPECTACULAR_SETTINGS = {
 REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = (
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
+        
     )
 
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = { 
@@ -307,6 +317,8 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
         "supply_write": "30/min",
         "supply_decision": "20/min",
         "finance_write": "30/min",
+        "trainer_write": "30/min",
+        "trainee_log_write": "60/min",
     }
 
 
